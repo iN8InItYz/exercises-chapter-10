@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 from numbers import Integral
 import numpy as np
 from log_decorator import log_call
+from functools import wraps
 
 
 class Element:
@@ -56,6 +57,18 @@ class Group(ABC):
 
     def __init__(self, n):
         self.n = n
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        if "_validate" in cls.__dict__:
+            orig_validate = cls.__dict__["_validate"]
+
+            @wraps(orig_validate)
+            def _validate(self, value):
+                super(cls, self)._validate(value)
+                return orig_validate(self, value)
+
+            setattr(cls, "_validate", _validate)
 
     @property
     @abstractmethod
